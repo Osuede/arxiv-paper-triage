@@ -6,3 +6,20 @@ spring:
     name: collector-service
   kafka:
     bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        # Give up within the 5-second publish wait when Kafka is unreachable (spec section 3).
+        max.block.ms: 5000
+        request.timeout.ms: 4000
+        delivery.timeout.ms: 5000
+
+collector:
+  arxiv:
+    base-url: https://export.arxiv.org/api/query
+    timeout: 5s
+    min-interval: 3s
+  kafka:
+    publish-timeout: 5s
