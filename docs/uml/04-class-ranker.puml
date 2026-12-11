@@ -26,6 +26,8 @@ package web {
 
 package application {
   class RankingService <<Facade>> {
+    {static} +DEFAULT_LIMIT: int = 20
+    {static} +MAX_LIMIT: int = 100
     +score(event: PaperFetched)
     +rescoreAll()
     +list(category: String, minScore: double, limit: int): List<RankedPaper>
@@ -112,8 +114,25 @@ package infrastructure {
   class RelevantPaperNotifier <<Observer>> {
     +onRelevant(e: PaperRelevantEvent)
   }
-  class KafkaConsumerConfig
-  class RankerConfig
+  class KafkaConsumerConfig {
+    {static} +PARTITIONS: int = 3
+    {static} +DEAD_LETTER_SUFFIX: String = ".DLT"
+    +papersFetchedTopic(topic: String): NewTopic
+    +papersFetchedDeadLetterTopic(topic: String): NewTopic
+    +recordMessageConverter(): RecordMessageConverter
+    +kafkaErrorHandler(kafkaTemplate: KafkaTemplate<?,?>): CommonErrorHandler
+    {static} ~deadLetterDestination(record: ConsumerRecord<?,?>, failure: Exception): TopicPartition
+  }
+  class RankerConfig {
+    +scorerFactory(): ScorerFactory
+    +relevanceScorer(scorerFactory: ScorerFactory, name: String): RelevanceScorer
+    +paperRepository(): PaperRepository
+    +profileStore(): ProfileStore
+    +rankingService(scorer: RelevanceScorer, papers: PaperRepository, profiles: ProfileStore, events: ApplicationEventPublisher, relevanceThreshold: double): RankingService
+    +paperConsumer(rankingService: RankingService): PaperConsumer
+    +rescoreListener(rankingService: RankingService): RescoreListener
+    +relevantPaperNotifier(): RelevantPaperNotifier
+  }
 }
 
 note right of ApiExceptionHandler
@@ -160,7 +179,9 @@ note bottom of KafkaConsumerConfig
   and papers.fetched.DLT, 3 partitions each.
   A message that cannot be read goes to
   papers.fetched.DLT (same partition) through a
-  KafkaTemplate.
+  KafkaTemplate, with no retries.
+  deadLetterDestination() names the topic because
+  spring-kafka's own default is <topic>-dlt.
 end note
 
 PaperController --> RankingService
