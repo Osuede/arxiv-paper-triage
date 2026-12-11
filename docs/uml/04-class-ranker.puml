@@ -138,6 +138,13 @@ note bottom of InterestProfile
   keywords, rejects duplicates).
 end note
 
+note bottom of KeywordScorer
+  Lower-cases title, abstract and keywords and
+  collapses every run of whitespace (including
+  line breaks) to one space, then matches whole
+  words or phrases at word boundaries.
+end note
+
 note bottom of TfIdfScorer
   Formula in spec section 5.
   corpus = stored papers + the paper being scored.

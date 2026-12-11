@@ -107,8 +107,8 @@ most likely to matter at the top.
 
 ## UC-1 Fetch papers for a category
 
-Actor: User. Supporting actor: arXiv API. Precondition: the category is in the supported list
-(cs.LG, cs.AI, cs.CL, cs.CV, stat.ML). Main flow:
+Actor: User. Supporting actor: arXiv API. Precondition: none. The system checks the requested
+category in step 2 against the supported list (cs.LG, cs.AI, cs.CL, cs.CV, stat.ML). Main flow:
 
 1. User asks to fetch the newest papers of a category (optionally how many, `max`, default 20).
 2. System checks the category is supported, then that `max` is from 1 to 50.
@@ -177,7 +177,9 @@ threshold only after the re-score.
 
 ## Fetch size
 
-`max` is a whole number from 1 to 50 (default 20). Anything else is INVALID_MAX (400).
+`max` is a whole number from 1 to 50 (default 20). Anything else is INVALID_MAX (400). This is an
+application-level check, not a domain rule: `CollectService` makes it (diagram 03), and the domain
+only declares `InvalidMaxException`.
 
 ## Rate limit
 
@@ -221,8 +223,10 @@ The profile starts empty. With an empty profile every score is 0.
 Both scorers return a number from 0 to 1. The scorer is chosen by the setting
 `ranker.scorer` (`keyword`, the default, or `tfidf`).
 
-- **keyword**: a keyword matches when its whole word or phrase appears (at word boundaries) in the
-  lower-cased title or abstract. Score = (sum of the weights of matched keywords) / (sum of all weights).
+- **keyword**: before matching, the title, the abstract and each keyword are lower-cased, and every
+  run of whitespace in them, including line breaks, is collapsed to a single space. A keyword then
+  matches when its whole word or phrase appears (at word boundaries) in the title or abstract.
+  Score = (sum of the weights of matched keywords) / (sum of all weights).
 - **tfidf**: the cosine similarity between a vector for the paper and a vector for the profile.
   - Words: the lower-cased text is split into runs of `a-z` and `0-9`; every other character
     separates words.
