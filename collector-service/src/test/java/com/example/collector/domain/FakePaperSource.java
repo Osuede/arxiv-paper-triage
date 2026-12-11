@@ -28,6 +28,15 @@ public class FakePaperSource implements PaperSource {
         return this;
     }
 
+    /** Forgets the papers, the failure and the recorded calls, so a shared fake starts clean. */
+    public FakePaperSource reset() {
+        papers.clear();
+        requestedCategories.clear();
+        requestedMaxes.clear();
+        failure = null;
+        return this;
+    }
+
     public int callCount() {
         return requestedCategories.size();
     }

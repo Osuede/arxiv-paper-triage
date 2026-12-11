@@ -43,6 +43,20 @@ class FakePaperSourceTest {
     }
 
     @Test
+    void resetForgetsPapersFailureAndCalls() {
+        FakePaperSource source = new FakePaperSource()
+                .returning(TestPapers.withId("2612.00001"))
+                .failingWith(new UpstreamUnavailableException("down"));
+        assertThatThrownBy(() -> source.latest("cs.LG", 5)).isInstanceOf(UpstreamUnavailableException.class);
+
+        source.reset();
+
+        assertThat(source.callCount()).isZero();
+        assertThat(source.requestedMaxes()).isEmpty();
+        assertThat(source.latest("cs.LG", 5)).isEmpty();
+    }
+
+    @Test
     void throwsTheGivenFailureAndStillCountsTheCall() {
         UpstreamUnavailableException failure = new UpstreamUnavailableException("arXiv did not answer");
         FakePaperSource source = new FakePaperSource().failingWith(failure);
