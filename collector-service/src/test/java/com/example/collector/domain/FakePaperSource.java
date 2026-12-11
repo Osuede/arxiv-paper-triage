@@ -12,6 +12,7 @@ public class FakePaperSource implements PaperSource {
 
     private final List<Paper> papers = new CopyOnWriteArrayList<>();
     private final List<String> requestedCategories = new CopyOnWriteArrayList<>();
+    private final List<Integer> requestedMaxes = new CopyOnWriteArrayList<>();
     private volatile RuntimeException failure;
 
     /** The papers every later call returns. */
@@ -35,9 +36,14 @@ public class FakePaperSource implements PaperSource {
         return List.copyOf(requestedCategories);
     }
 
+    public List<Integer> requestedMaxes() {
+        return List.copyOf(requestedMaxes);
+    }
+
     @Override
     public List<Paper> latest(String category, int max) {
         requestedCategories.add(category);
+        requestedMaxes.add(max);
         if (failure != null) {
             throw failure;
         }

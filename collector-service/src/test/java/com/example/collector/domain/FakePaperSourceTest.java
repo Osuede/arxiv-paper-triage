@@ -35,10 +35,11 @@ class FakePaperSourceTest {
         FakePaperSource source = new FakePaperSource();
 
         source.latest("cs.LG", 5);
-        source.latest("stat.ML", 5);
+        source.latest("stat.ML", 7);
 
         assertThat(source.callCount()).isEqualTo(2);
         assertThat(source.requestedCategories()).containsExactly("cs.LG", "stat.ML");
+        assertThat(source.requestedMaxes()).containsExactly(5, 7);
     }
 
     @Test
