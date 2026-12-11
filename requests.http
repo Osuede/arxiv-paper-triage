@@ -1,0 +1,92 @@
+# Demo requests for arXiv Paper Triage, for the VS Code REST Client extension.
+# Start Kafka (docker compose up -d), collector-service and ranker-service first,
+# then send the requests in order. Request 3 is the only one that calls arXiv.
+
+@collector = http://localhost:8081
+@ranker = http://localhost:8082
+
+### 1. Set the interest profile (before fetching, so new papers get announced)
+PUT {{ranker}}/api/profile
+Content-Type: application/json
+
+{
+  "keywords": {
+    "learning": 3,
+    "neural network": 2,
+    "transformer": 1
+  }
+}
+
+### 2. Get the profile
+GET {{ranker}}/api/profile
+
+### 3. Fetch the 3 newest cs.LG papers (real arXiv call)
+POST {{collector}}/api/categories/cs.LG/fetch?max=3
+
+### 4. Fetch again straight away (expect 429 RATE_LIMITED, arXiv is not called)
+POST {{collector}}/api/categories/cs.LG/fetch?max=3
+
+### 5. List papers, best first
+GET {{ranker}}/api/papers
+
+### 6. List papers scoring at least 0.5
+GET {{ranker}}/api/papers?minScore=0.5
+
+### 7. List papers of one category
+GET {{ranker}}/api/papers?category=cs.LG
+
+### 8. List only the best paper
+GET {{ranker}}/api/papers?limit=1
+
+### 9. Get one paper by id
+# Replace this id with one from the response to request 5: arXiv's newest papers change over time.
+GET {{ranker}}/api/papers/2612.17340
+
+### 10. Error: unsupported category (404 CATEGORY_NOT_FOUND)
+POST {{collector}}/api/categories/xx.YY/fetch
+
+### 11. Error: max that is not a number (400 INVALID_MAX)
+POST {{collector}}/api/categories/cs.LG/fetch?max=abc
+
+### 12. Error: max out of range (400 INVALID_MAX)
+POST {{collector}}/api/categories/cs.LG/fetch?max=51
+
+### 13. Error: minScore that is not a number (400 INVALID_QUERY)
+GET {{ranker}}/api/papers?minScore=abc
+
+### 14. Error: limit out of range (400 INVALID_QUERY)
+GET {{ranker}}/api/papers?limit=0
+
+### 15. Error: bad profile body, a weight of 0 (400 INVALID_PROFILE)
+PUT {{ranker}}/api/profile
+Content-Type: application/json
+
+{
+  "keywords": {
+    "learning": 0
+  }
+}
+
+### 16. Error: unknown paper id (404 PAPER_NOT_FOUND)
+GET {{ranker}}/api/papers/nope
+
+### 17. Error: unknown URL on the collector (404 ENDPOINT_NOT_FOUND)
+GET {{collector}}/api/nope
+
+### 18. Error: unknown URL on the ranker (404 ENDPOINT_NOT_FOUND)
+GET {{ranker}}/api/nope
+
+### 19. Update the profile: every stored paper is re-scored, nothing is announced
+PUT {{ranker}}/api/profile
+Content-Type: application/json
+
+{
+  "keywords": {
+    "diffusion": 2,
+    "uncertainty": 2,
+    "learning": 1
+  }
+}
+
+### 20. List papers again: the new scores and order
+GET {{ranker}}/api/papers
