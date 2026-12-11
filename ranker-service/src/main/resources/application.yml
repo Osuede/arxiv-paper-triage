@@ -1,0 +1,22 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: ranker-service
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      # One ranker instance reads all 3 partitions; a new group starts at the oldest event (spec section 3).
+      group-id: ranker-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      # Used only to move unreadable events to papers.fetched.DLT.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+ranker:
+  scorer: keyword
+  relevance-threshold: 0.5
+  kafka:
+    topic: papers.fetched
