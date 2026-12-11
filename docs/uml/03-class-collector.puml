@@ -15,6 +15,9 @@ package web {
 
 package application {
   class CollectService <<Facade>> {
+    {static} +DEFAULT_MAX: int = 20
+    {static} +LOWEST_MAX: int = 1
+    {static} +HIGHEST_MAX: int = 50
     +collect(category: String, max: int): CollectAccepted
   }
   class CollectAccepted {
@@ -89,6 +92,7 @@ package domain {
 
 package infrastructure {
   class ArxivPaperSource <<Adapter>> {
+    -http: HttpClient
     -baseUrl: String
     -timeout: Duration
   }
@@ -99,10 +103,24 @@ package infrastructure {
     -lastCall: Instant
   }
   class KafkaPaperPublisher <<Adapter>> {
+    {static} -JSON: ObjectMapper
+    -kafka: KafkaTemplate<String,String>
+    -topic: String
     -timeout: Duration
   }
-  class KafkaTopicConfig
-  class CollectorConfig
+  class KafkaTopicConfig {
+    {static} +PAPERS_FETCHED: String = "papers.fetched"
+    {static} +PARTITIONS: int = 3
+    +papersFetchedTopic(): NewTopic
+  }
+  class CollectorConfig {
+    +clock(): Clock
+    +categoryCatalog(): CategoryCatalog
+    +paperSource(baseUrl: String, timeout: Duration, minInterval: Duration, clock: Clock): PaperSource
+    +paperFilter(): PaperFilter
+    +paperPublisher(kafkaTemplate: KafkaTemplate<String,String>, timeout: Duration): PaperPublisher
+    +collectService(catalog: CategoryCatalog, source: PaperSource, filter: PaperFilter, publisher: PaperPublisher): CollectService
+  }
 }
 
 note right of ApiExceptionHandler
@@ -147,10 +165,18 @@ note bottom of KafkaTopicConfig
   Declares papers.fetched (3 partitions).
 end note
 
+note bottom of KafkaPaperPublisher
+  Owns its JSON settings (ISO-8601 dates):
+  the format is the contract with the ranker.
+end note
+
 note bottom of CollectorConfig
   Spring wiring: wraps ArxivPaperSource with
   RateLimitedPaperSource and links the filter chain
-  EmptyAbstractFilter -> WithdrawnFilter.
+  EmptyAbstractFilter -> WithdrawnFilter. Also builds
+  the UTC Clock, CategoryCatalog, KafkaPaperPublisher
+  and CollectService. Settings: collector.* in
+  application.yml.
 end note
 
 CollectController --> CollectService
@@ -182,4 +208,7 @@ ArxivPaperSource ..> UpstreamUnavailableException : <<throws>>
 KafkaPaperPublisher ..> PublishFailedException : <<throws>>
 
 CollectorConfig ..> RateLimitedPaperSource : wires
+CollectorConfig ..> ArxivPaperSource : wires
+CollectorConfig ..> KafkaPaperPublisher : wires
+CollectorConfig ..> CollectService : wires
 @enduml
