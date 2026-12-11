@@ -1,0 +1,29 @@
+@startuml
+title arXiv Paper Triage: Architecture
+actor User
+cloud "arXiv API\n(public)" as Arxiv
+queue "Kafka :9092\npapers.fetched (3 partitions)\npapers.fetched.DLT (3 partitions)" as K
+
+node "collector-service :8081" as Col {
+  component "REST API" as ColApi
+  component "CollectService" as ColSvc
+}
+
+node "ranker-service :8082\n(one instance)" as Rank {
+  component "Kafka consumer" as Cons
+  component "RankingService" as RankSvc
+  component "REST API" as RankApi
+  database "in-memory store" as Store
+}
+
+User --> ColApi : POST /api/categories/{category}/fetch\n(own REST API)
+ColApi --> ColSvc
+ColSvc --> Arxiv : GET /api/query\n(public API)
+ColSvc --> K : publish PaperFetched\n(key = paperId)
+K --> Cons : deliver from\npapers.fetched
+Cons --> K : unreadable message\nto papers.fetched.DLT
+Cons --> RankSvc
+RankSvc --> Store : save scored paper
+User --> RankApi : GET /api/papers\nPUT /api/profile\n(own REST API)
+RankApi --> RankSvc
+@enduml

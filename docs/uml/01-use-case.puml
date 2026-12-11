@@ -1,0 +1,26 @@
+@startuml
+title arXiv Paper Triage: Use Case Diagram
+left to right direction
+actor User
+actor "arXiv API\n(external)" as Arxiv
+
+rectangle "arXiv Paper Triage" {
+  usecase "UC-1 Fetch papers\nfor a category" as UC1
+  usecase "UC-2 Score a paper" as UC2
+  usecase "UC-3 List ranked papers" as UC3
+  usecase "UC-4 Set interest profile" as UC4
+  usecase "UC-5 Announce a\nrelevant paper" as UC5
+}
+
+User --> UC1
+User --> UC3
+User --> UC4
+UC1 --> Arxiv
+UC1 ..> UC2 : <<via Kafka event>>
+UC5 ..> UC2 : <<extend>>
+
+note bottom of UC4
+  Re-scores the stored papers (FR-9).
+  Re-scoring never announces (UC-5).
+end note
+@enduml

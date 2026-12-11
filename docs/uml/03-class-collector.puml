@@ -1,0 +1,185 @@
+@startuml
+title collector-service: Class Diagram
+skinparam classAttributeIconSize 0
+
+class CollectorApplication
+
+package web {
+  class CollectController
+  class ApiExceptionHandler
+  class ApiError {
+    +code: String
+    +message: String
+  }
+}
+
+package application {
+  class CollectService <<Facade>> {
+    +collect(category: String, max: int): CollectAccepted
+  }
+  class CollectAccepted {
+    +fetchId: String
+    +category: String
+    +published: int
+  }
+  class PaperFetched {
+    +eventId: String
+    +paperId: String
+    +title: String
+    +summary: String
+    +authors: List<String>
+    +category: String
+    +publishedAt: Instant
+    +link: String
+  }
+  interface PaperPublisher <<Port>> {
+    +publish(event: PaperFetched)
+  }
+}
+
+package domain {
+  class Paper {
+    +paperId: String
+    +title: String
+    +summary: String
+    +authors: List<String>
+    +category: String
+    +publishedAt: Instant
+    +link: String
+  }
+  interface PaperSource <<Port>> {
+    +latest(category: String, max: int): List<Paper>
+  }
+  abstract class PaperFilter <<Chain of Responsibility>> <<Template Method>> {
+    -next: PaperFilter
+    +setNext(next: PaperFilter): PaperFilter
+    +accepts(paper: Paper): boolean
+    {abstract} #passes(paper: Paper): boolean
+  }
+  class EmptyAbstractFilter {
+    #passes(paper: Paper): boolean
+  }
+  class WithdrawnFilter {
+    #passes(paper: Paper): boolean
+  }
+  class CategoryCatalog {
+    +require(category: String)
+  }
+  class CategoryNotFoundException {
+    +CategoryNotFoundException(category: String)
+    +category(): String
+  }
+  class InvalidMaxException {
+    +InvalidMaxException(message: String)
+  }
+  class RateLimitedException {
+    +RateLimitedException(retryAfter: Duration)
+    +retryAfter(): Duration
+    +retryAfterSeconds(): long
+  }
+  class UpstreamUnavailableException {
+    +UpstreamUnavailableException(message: String)
+    +UpstreamUnavailableException(message: String, cause: Throwable)
+  }
+  class PublishFailedException {
+    +PublishFailedException(message: String)
+    +PublishFailedException(message: String, cause: Throwable)
+  }
+}
+
+package infrastructure {
+  class ArxivPaperSource <<Adapter>> {
+    -baseUrl: String
+    -timeout: Duration
+  }
+  class RateLimitedPaperSource <<Decorator>> {
+    -delegate: PaperSource
+    -minInterval: Duration
+    -clock: Clock
+    -lastCall: Instant
+  }
+  class KafkaPaperPublisher <<Adapter>> {
+    -timeout: Duration
+  }
+  class KafkaTopicConfig
+  class CollectorConfig
+}
+
+note right of ApiExceptionHandler
+  Turns every failure into an HTTP status and
+  an ApiError body {code, message}:
+  404 CATEGORY_NOT_FOUND,
+  400 INVALID_MAX (also when max is not a number),
+  429 RATE_LIMITED + Retry-After (seconds, rounded up),
+  502 UPSTREAM_UNAVAILABLE, 503 PUBLISH_FAILED,
+  404 ENDPOINT_NOT_FOUND, 405 METHOD_NOT_ALLOWED,
+  415 UNSUPPORTED_MEDIA_TYPE, 500 INTERNAL_ERROR.
+end note
+
+note right of CollectService
+  Checks the category (CategoryCatalog), then max
+  (1 to 50, else InvalidMaxException), then fetches,
+  filters and publishes.
+end note
+
+note right of PaperFilter
+  accepts() is final: false if passes() is false,
+  otherwise the next filter decides (true at the
+  end of the chain). Subclasses only write passes().
+end note
+
+note bottom of RateLimitedException
+  All domain exceptions extend RuntimeException.
+end note
+
+note bottom of RateLimitedPaperSource
+  Checks and records the call time in one step.
+  Every call attempt starts a new window,
+  even one that fails.
+end note
+
+note bottom of ArxivPaperSource
+  paperId = Atom id without its version.
+  category = the requested category.
+end note
+
+note bottom of KafkaTopicConfig
+  Declares papers.fetched (3 partitions).
+end note
+
+note bottom of CollectorConfig
+  Spring wiring: wraps ArxivPaperSource with
+  RateLimitedPaperSource and links the filter chain
+  EmptyAbstractFilter -> WithdrawnFilter.
+end note
+
+CollectController --> CollectService
+ApiExceptionHandler ..> ApiError : returns
+
+CollectService --> CategoryCatalog
+CollectService --> PaperSource
+CollectService --> PaperFilter
+CollectService --> PaperPublisher
+CollectService ..> CollectAccepted : returns
+CollectService ..> PaperFetched : builds
+
+PaperPublisher ..> PaperFetched
+PaperSource ..> Paper
+
+PaperFilter o--> PaperFilter : next
+EmptyAbstractFilter --|> PaperFilter
+WithdrawnFilter --|> PaperFilter
+
+ArxivPaperSource ..|> PaperSource
+RateLimitedPaperSource ..|> PaperSource
+RateLimitedPaperSource o--> PaperSource : delegate
+KafkaPaperPublisher ..|> PaperPublisher
+
+CategoryCatalog ..> CategoryNotFoundException : <<throws>>
+CollectService ..> InvalidMaxException : <<throws>>
+RateLimitedPaperSource ..> RateLimitedException : <<throws>>
+ArxivPaperSource ..> UpstreamUnavailableException : <<throws>>
+KafkaPaperPublisher ..> PublishFailedException : <<throws>>
+
+CollectorConfig ..> RateLimitedPaperSource : wires
+@enduml

@@ -1,0 +1,196 @@
+@startuml
+title ranker-service: Class Diagram
+skinparam classAttributeIconSize 0
+
+class RankerApplication
+
+package web {
+  class PaperController
+  class ProfileController
+  class ApiExceptionHandler
+  class ApiError {
+    +code: String
+    +message: String
+  }
+  class RankedPaperResponse {
+    +paperId: String
+    +title: String
+    +authors: List<String>
+    +category: String
+    +publishedAt: Instant
+    +link: String
+    +score: double
+    {static} +from(paper: RankedPaper): RankedPaperResponse
+  }
+}
+
+package application {
+  class RankingService <<Facade>> {
+    +score(event: PaperFetched)
+    +rescoreAll()
+    +list(category: String, minScore: double, limit: int): List<RankedPaper>
+    +get(paperId: String): RankedPaper
+    +setProfile(keywords: Map<String,Double>): InterestProfile
+    +getProfile(): InterestProfile
+  }
+  class PaperConsumer {
+    +on(event: PaperFetched)
+  }
+  class RescoreListener <<Observer>> {
+    +onProfileUpdated(e: ProfileUpdatedEvent)
+  }
+  class PaperFetched {
+    +eventId: String
+    +paperId: String
+    +title: String
+    +summary: String
+    +authors: List<String>
+    +category: String
+    +publishedAt: Instant
+    +link: String
+  }
+}
+
+package domain {
+  class Paper {
+    +paperId: String
+    +title: String
+    +summary: String
+    +authors: List<String>
+    +category: String
+    +publishedAt: Instant
+    +link: String
+  }
+  class RankedPaper {
+    +paper: Paper
+    +score: double
+  }
+  class InterestProfile {
+    +keywords: Map<String,Double>
+    {static} +empty(): InterestProfile
+    {static} +of(keywords: Map<String,Double>): InterestProfile
+  }
+  interface RelevanceScorer <<Strategy>> {
+    +score(paper: Paper, profile: InterestProfile, corpus: Collection<Paper>): double
+  }
+  class KeywordScorer
+  class TfIdfScorer
+  class ScorerFactory <<Factory>> {
+    +forName(name: String): RelevanceScorer
+  }
+  interface PaperRepository <<Port>> {
+    +saveIfAbsent(paper: RankedPaper): boolean
+    +update(paper: RankedPaper)
+    +findAll(): List<RankedPaper>
+    +findById(paperId: String): Optional<RankedPaper>
+  }
+  interface ProfileStore <<Port>> {
+    +get(): InterestProfile
+    +save(profile: InterestProfile)
+  }
+  class PaperRelevantEvent {
+    +paper: RankedPaper
+  }
+  class ProfileUpdatedEvent
+  class InvalidProfileException {
+    +InvalidProfileException(message: String)
+  }
+  class InvalidQueryException {
+    +InvalidQueryException(message: String)
+  }
+  class PaperNotFoundException {
+    +PaperNotFoundException(paperId: String)
+    +paperId(): String
+  }
+}
+
+package infrastructure {
+  class InMemoryPaperRepository <<Adapter>> {
+    -papers: ConcurrentMap<String,RankedPaper>
+  }
+  class InMemoryProfileStore <<Adapter>>
+  class RelevantPaperNotifier <<Observer>> {
+    +onRelevant(e: PaperRelevantEvent)
+  }
+  class KafkaConsumerConfig
+  class RankerConfig
+}
+
+note right of ApiExceptionHandler
+  Turns every failure into an HTTP status and
+  an ApiError body {code, message}:
+  400 INVALID_PROFILE (also an unreadable body),
+  400 INVALID_QUERY (also a filter that is not a number),
+  404 PAPER_NOT_FOUND,
+  404 ENDPOINT_NOT_FOUND, 405 METHOD_NOT_ALLOWED,
+  415 UNSUPPORTED_MEDIA_TYPE, 500 INTERNAL_ERROR.
+end note
+
+note right of RescoreListener
+  Runs synchronously: setProfile() returns only
+  after every stored paper is re-scored.
+  Re-scoring never announces.
+end note
+
+note bottom of InterestProfile
+  The profile starts empty(). of() validates the
+  rules in spec section 5 (trims and lower-cases
+  keywords, rejects duplicates).
+end note
+
+note bottom of TfIdfScorer
+  Formula in spec section 5.
+  corpus = stored papers + the paper being scored.
+end note
+
+note bottom of InvalidProfileException
+  All domain exceptions extend RuntimeException.
+end note
+
+note bottom of KafkaConsumerConfig
+  Consumer group ranker-service (one instance),
+  auto-offset-reset earliest. Declares papers.fetched
+  and papers.fetched.DLT, 3 partitions each.
+  A message that cannot be read goes to
+  papers.fetched.DLT (same partition) through a
+  KafkaTemplate.
+end note
+
+PaperController --> RankingService
+ProfileController --> RankingService
+PaperController ..> RankedPaperResponse : returns
+ApiExceptionHandler ..> ApiError : returns
+RankedPaperResponse ..> RankedPaper : built from
+
+PaperConsumer --> RankingService
+PaperConsumer ..> PaperFetched : receives
+
+RankingService --> RelevanceScorer
+RankingService --> PaperRepository
+RankingService --> ProfileStore
+RankingService ..> PaperFetched : reads
+RankingService ..> RankedPaper : returns
+RankingService ..> PaperRelevantEvent : publishes
+RankingService ..> ProfileUpdatedEvent : publishes
+
+RescoreListener --> RankingService
+RescoreListener ..> ProfileUpdatedEvent : listens
+RelevantPaperNotifier ..> PaperRelevantEvent : listens
+
+RankedPaper o--> Paper
+PaperRelevantEvent o--> RankedPaper
+ProfileStore ..> InterestProfile
+
+KeywordScorer ..|> RelevanceScorer
+TfIdfScorer ..|> RelevanceScorer
+ScorerFactory ..> RelevanceScorer : creates
+
+InMemoryPaperRepository ..|> PaperRepository
+InMemoryProfileStore ..|> ProfileStore
+
+InterestProfile ..> InvalidProfileException : <<throws>>
+RankingService ..> InvalidQueryException : <<throws>>
+RankingService ..> PaperNotFoundException : <<throws>>
+
+RankerConfig ..> ScorerFactory : wires
+@enduml

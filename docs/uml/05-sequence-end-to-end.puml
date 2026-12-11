@@ -1,0 +1,49 @@
+@startuml
+title Fetch and rank papers: end-to-end sequence
+actor User
+participant "collector-service" as Col
+participant "arXiv API" as Ax <<external>>
+queue "papers.fetched" as K
+participant "ranker-service" as Rk
+queue "papers.fetched.DLT" as DLT
+collections "paper store (map)" as DB
+
+User -> Col : POST /api/categories/{category}/fetch?max={n}\n(own REST API)
+alt unknown category (AC-3)
+  Col --> User : 404 CATEGORY_NOT_FOUND
+else max not from 1 to 50 (AC-6)
+  Col --> User : 400 INVALID_MAX
+else valid request
+  alt arXiv called less than 3 s ago (AC-5)
+    Col --> User : 429 RATE_LIMITED (Retry-After)
+  else allowed
+    Col -> Ax : GET /api/query (public API)
+    alt arXiv error or no answer within 5 s (AC-4)
+      Col --> User : 502 UPSTREAM_UNAVAILABLE
+    else papers received
+      Ax --> Col : Atom feed
+      Col -> Col : drop empty and withdrawn papers (AC-2)
+      Col -> K : publish PaperFetched for each paper (key = paperId)
+      alt Kafka does not acknowledge within 5 s (AC-7)
+        Col --> User : 503 PUBLISH_FAILED
+      else all acknowledged
+        Col --> User : 202 Accepted {fetchId, category, published}
+      end
+    end
+  end
+end
+
+K -> Rk : deliver PaperFetched
+alt message cannot be read (AC-16)
+  Rk -> DLT : move message (same partition)
+else valid event
+  Rk -> Rk : score(paper, profile, corpus) (UC-2)
+  Rk -> DB : saveIfAbsent(rankedPaper) (AC-9)
+  opt the paper is new and score >= threshold
+    Rk -> Rk : announce relevant paper (UC-5, AC-10)
+  end
+end
+
+User -> Rk : GET /api/papers?minScore= (own REST API)
+Rk --> User : 200 ranked papers, best first (AC-11)
+@enduml
