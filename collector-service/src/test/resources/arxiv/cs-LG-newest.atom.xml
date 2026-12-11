@@ -1,0 +1,162 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/CmTxYxREm79M90xtsBea5xS3bRg</id>
+  <title>arXiv Query: search_query=cat:cs.LG&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-12-11T19:34:50Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=cat:cs.LG&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>304683</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2612.17344v1</id>
+    <title>SoPhy: Physically Plausible Video Generation via Self-Distillation</title>
+    <updated>2026-12-10T18:59:55Z</updated>
+    <link href="https://arxiv.org/abs/2612.17344v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.17344v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Video diffusion models can synthesize visually realistic scenes but often struggle to generate physically plausible motion and interactions. Recent approaches address this limitation by transferring knowledge from separately pretrained video understanding models. We investigate whether useful physical guidance can instead be obtained from the generative model itself. Our approach builds on a simple observation: conditioning a video model on sparse keyframes improves the physical plausibility of the videos generated through interpolation. Motivated by this property, we introduce SoPhy, a method for improving physical plausibility with self-distillation. We first adapt a pretrained video diffusion model to keyframe interpolation and use it as a teacher for a student without the additional keyframe information. By aligning pairwise relations between their intermediate features, we transfer the physical plausibility benefits of interpolation to video generation. We update the teacher through an exponential moving average of the student to benefit from improved physical plausibility. Our experiments demonstrate improved physical plausibility over representation alignment baselines using large pretrained models.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-10T18:59:55Z</published>
+    <arxiv:comment>Project page: https://haiderzm.github.io/sophy/</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Md Haider Zama</name>
+    </author>
+    <author>
+      <name>David Romero</name>
+    </author>
+    <author>
+      <name>Salman Khan</name>
+    </author>
+    <author>
+      <name>Ivan Laptev</name>
+    </author>
+    <author>
+      <name>Fabio Pizzati</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.17340v1</id>
+    <title>Learning Electron Densities for Quantum-Informed Modeling of Biological Systems</title>
+    <updated>2026-12-10T18:59:51Z</updated>
+    <link href="https://arxiv.org/abs/2612.17340v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.17340v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>All ground-state properties of a molecular system are encoded in its electron density. However, accurately predicting these properties requires computationally expensive ab initio methods to calculate the density, restricting simulations to small systems and short timescales. Machine learning offers a faster route to electron densities, but its ability to reproduce experimental observables and generalize to large systems remains largely unexplored. Here we introduce RhoVER (Rho Via Equivariant Representations), a machine-learning framework for accurate and efficient prediction of electron densities of small molecules and proteins directly from atomic coordinates. RhoVER enables rapid prediction of molecular properties with ab initio-level accuracy, quantum-informed experimental structure refinement, and electron-density calculations for systems containing billions of atoms. Single-step electronic-structure energies achieve chemical accuracy for over 99% of equilibrium structures, while an orbital-free approach based on the virial theorem enables linear-scaling, millisecond-scale energy evaluations with approximate pseudopotentials. RhoVER also reproduces the noncovalent interactions that ab initio methods find where the antiviral drug lenacapavir binds the capsid of human immunodeficiency virus, which superposed atomic densities do not. In X-ray crystallography, RhoVER densities reproduce the improvements of explicit quantum calculations over conventional spherical-atom models, while in electron diffraction they reveal a hydrogen bond absent from a previously deposited structure. These results establish electron-density learning as a physics-based framework for predicting diverse observables without property-specific training, making electronic structure accessible at biological scales.</summary>
+    <category term="physics.chem-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-10T18:59:51Z</published>
+    <arxiv:comment>54 pages, 22 figures. Includes Extended Data and Supplementary Information</arxiv:comment>
+    <arxiv:primary_category term="physics.chem-ph"/>
+    <author>
+      <name>Alejandro J. Garza</name>
+    </author>
+    <author>
+      <name>Duccio Malinverni</name>
+    </author>
+    <author>
+      <name>Nidhin Thomas</name>
+    </author>
+    <author>
+      <name>Franco Pellegrini</name>
+    </author>
+    <author>
+      <name>Debojyoti Das</name>
+    </author>
+    <author>
+      <name>Ishan Nadkarni</name>
+    </author>
+    <author>
+      <name>Mario Geiger</name>
+    </author>
+    <author>
+      <name>Mohammad Ghazi-Vakili</name>
+    </author>
+    <author>
+      <name>Roman Zubatyuk</name>
+    </author>
+    <author>
+      <name>Darcie Miller</name>
+    </author>
+    <author>
+      <name>M. Madan Babu</name>
+    </author>
+    <author>
+      <name>Emine Kucukbenli</name>
+    </author>
+    <author>
+      <name>Christoph Gorgulla</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.17321v1</id>
+    <title>A reliable AI-powered Kaplan-Meier estimator</title>
+    <updated>2026-12-10T18:58:07Z</updated>
+    <link href="https://arxiv.org/abs/2612.17321v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.17321v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>A major failure mode for clinical trials is enrolling too few patients to draw meaningful conclusions, particularly when the outcome of interest is an event time---the duration of time until some adverse event, such as a cardiac event or cancer progression---which we may not observe for every patient. Suppose one also has access to the covariates of many more individuals from the same population, who are not in the trial and whose outcomes are unknown. We describe a nonparametric estimator for the population survival function, the AI-powered Kaplan-Meier estimator, that combines the trial data, the covariates of these covariate-only individuals, and any machine-learning predictor of event times. The estimator builds upon the celebrated Kaplan-Meier estimator and inherits its favorable statistical properties: it is a uniformly consistent and asymptotically normal estimator of the population survival function, regardless of the event-time predictor used. At the same time, the AI-powered Kaplan-Meier estimator leverages information contained in the event-time predictions to exhibit a larger effective sample size, and therefore tighter confidence intervals, than the Kaplan-Meier estimator based on the trial data alone. The better the predictions, the greater this boost in effective sample size, which enables investigators to translate machine-learning advances into improved statistical power. The approach naturally yields analogous AI-powered estimators for scalar quantities derived from the survival function, such as the median event time and the restricted mean survival time. We demonstrate the benefits of the AI-powered Kaplan-Meier estimator on tabular, histopathology, and radiography datasets, with a suite of event-time predictors ranging from Cox models to tabular and vision foundation models.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-10T18:58:07Z</published>
+    <arxiv:comment>55 pages, 10 figures</arxiv:comment>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>Rebecca Farina</name>
+    </author>
+    <author>
+      <name>Allen Goodman</name>
+    </author>
+    <author>
+      <name>Nikita Makarov</name>
+    </author>
+    <author>
+      <name>Clara Fannjiang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.17319v1</id>
+    <title>On-Policy Self Distillation As Automatisation: When and Why Thinking Collapses in Reasoning Models</title>
+    <updated>2026-12-10T18:57:36Z</updated>
+    <link href="https://arxiv.org/abs/2612.17319v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.17319v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>On-policy self-distillation (OPSD) is a post-training technique in which a model teaches itself by distilling from a copy which is granted privileged context, such as the ground-truth answer to the task. It has been reported to match or outperform reinforcement learning with verifiable rewards, such as GRPO, while producing much shorter reasoning. However, on some tasks OPSD cuts reasoning so aggressively that accuracy drops sharply, a phenomenon called thinking collapse. Using the framework of usable, or $\mathcal{V}$-, information, we find that the longer and more relevant to the answer the privileged context is, the more the student shortens its reasoning. Yet this shortening turns into collapse when the privileged context is a model-generated rollout for the task, most strongly the model's own. To explain why, we draw on a classic distinction from cognitive neuroscience between slow, deliberate thinking (controlled) and fast, practised responses (automatic). Like repeated practice, OPSD can make reasoning automatic: the model gains little usable information about the correct answer from its reasoning. Such automatic reasoning no longer matches its effort to the task: it cuts most where the model reasoned longest before training, leading to performance degradation as task difficulty increases, even outside the training domain. We additionally uncover a previously undocumented failure mode of OPSD: students inherit the teacher's trust in context, which makes them easier to misalign when that context is malicious, a risk for robustness and safety. Thinking collapse is thus practice-driven automatisation rather than a training fault.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-10T18:57:36Z</published>
+    <arxiv:comment>40 pages, 24 figures, 6 tables</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Tommaso Green</name>
+    </author>
+    <author>
+      <name>Ava Batchkala</name>
+    </author>
+    <author>
+      <name>Henry Conklin</name>
+    </author>
+    <author>
+      <name>Seraphina Goldfarb-Tarrant</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.17314v1</id>
+    <title>Scaling Backward-Differentiable Beam Dynamics Simulations with the Adjoint Method: Reversibility Is All You Need</title>
+    <updated>2026-12-10T18:56:30Z</updated>
+    <link href="https://arxiv.org/abs/2612.17314v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2612.17314v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Backward-differentiable beam dynamics simulations compute gradients with respect to many beam and lattice parameters at a computational cost that does not grow with the number of parameters, which makes them attractive for inverse problems and digital twins of particle accelerators. Today's implementations store all intermediate simulation states on a so-called tape, whose memory grows linearly with the number of tracking steps and limits the length and fidelity of simulated beamlines. This work introduces a tape-free adjoint method for particle tracking. With reversible maps, the backward pass recovers each simulation state from the next one by tracking each element in reverse, and the required memory stays constant in the number of tracking steps. Maps that are also symplectic bound the round-off error that each backward step adds. The method extends the beam dynamics code ImpactX, with element-wise vector-Jacobian products derived symbolically from its existing high-performance implementation, which supports distributed-memory parallelism on many CPUs and GPUs. The additional memory does not depend on the lattice length and amounts to six adjoint values per particle, plus temporary values for the parameters of the current element. In a test on a FODO lattice, the memory stays constant beyond the lattice length at which a tape-based code runs out of memory, and with 200 parameters, the forward and backward pass together take only 3.6 times as long as a gradient-free simulation. Benchmarked on the Integrable Optics Test Accelerator ring, the implementation tunes 39 quadrupoles for the conservation of both invariants of the nonlinear insert over 1,000 turns with 1M particles in 6.7s per gradient evaluation on four GPUs, where a tape would need about 37TiB of memory. This work also describes how to extend the method to collective effects with well-known particle-in-cell primitives.</summary>
+    <category term="physics.acc-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.comp-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-12-10T18:56:30Z</published>
+    <arxiv:comment>15 pages, 3 figures, 5 tables, Data and code: https://doi.org/10.5281/zenodo.25063926</arxiv:comment>
+    <arxiv:primary_category term="physics.acc-ph"/>
+    <author>
+      <name>Axel Huebl</name>
+    </author>
+    <author>
+      <name>Chad E. Mitchell</name>
+    </author>
+  </entry>
+</feed>
