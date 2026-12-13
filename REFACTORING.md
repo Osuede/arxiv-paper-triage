@@ -1,15 +1,15 @@
 # Refactoring
 
 After the first working version of both services (commit e864390), five refactors were proposed.
-Four were done, each as its own commit with every test passing. Refactor 4 was not done (see
-[Not done](#not-done)).
+Four were done, numbered 1 to 4 below, each as its own commit with every test passing. The other
+one was skipped (see [Not done](#not-done)).
 
 | #   | Commit  | Service   | Change                                                                       |
 | --- | ------- | --------- | ---------------------------------------------------------------------------- |
 | 1   | 7dbc51e | collector | The Atom parsing moves from `ArxivPaperSource` to a new `ArxivFeedParser`     |
 | 2   | a6c1279 | ranker    | TF-IDF counts document frequencies once per re-score (`RelevanceScorer.scoreAll`) |
 | 3   | e0ec0ee | ranker    | The listing rules move from `RankingService` to a domain record, `PaperQuery` |
-| 5   | 2d14efd | both      | Each `ApiExceptionHandler` answers every error through one helper            |
+| 4   | 2d14efd | both      | Each `ApiExceptionHandler` answers every error through one helper            |
 
 After the last refactor the collector has 178 tests and the ranker 232, all passing. They include
 an acceptance test for every acceptance criterion (AC-1 to AC-18).
@@ -18,7 +18,7 @@ an acceptance test for every acceptance criterion (AC-1 to AC-18).
 
 - **Tests after each commit.** After each refactor, the full test suite of every service it
   touched ran: the collector after refactor 1, the ranker after refactors 2 and 3, both after
-  refactor 5. The commit was made only when all tests passed.
+  refactor 4. The commit was made only when all tests passed.
 - **Exact scores for refactor 2.** A new test compares `scoreAll` with `score()` for every paper
   under five profiles. A second, one-off check compared 1,680 scores from the old and new code
   bit for bit (see [refactor 2](#2-count-tf-idf-document-frequencies-once-per-re-score)).
@@ -150,7 +150,7 @@ only be tested through `RankingService` with a repository.
 the same way `InterestProfile` checks its rules. `RankingService` goes back to coordinating
 (141 to 120 lines), and the magic `"0"` is gone. Docs updated: diagram 04 and spec section 10.
 
-## 5. Tidy each ApiExceptionHandler
+## 4. Tidy each ApiExceptionHandler
 
 **Before.** In each service most handlers answered through `error(status, code, message)`. The
 handlers that need headers built their `ResponseEntity` by hand: `METHOD_NOT_ALLOWED` (`Allow`),
@@ -175,9 +175,9 @@ compare. Docs: no change, since neither the spec nor the diagrams show these det
 
 ## Not done
 
-- **Refactor 4**, moving the mapping between `Paper` and `PaperFetched` onto the event records
-  (`PaperFetched.from(Paper)` in the collector, `PaperFetched.toPaper()` in the ranker), was
-  skipped.
+- **Moving the mapping between `Paper` and `PaperFetched` onto the event records**
+  (`PaperFetched.from(Paper)` in the collector, `PaperFetched.toPaper()` in the ranker) was
+  proposed and skipped.
 - **Rejected in the proposal:**
   - Splitting `CollectService.collect`. It has 17 lines, one per UC-1 step, and each step is
     already delegated, which is a facade's job.
