@@ -27,7 +27,8 @@ You do not need to install Maven: each service has its own Maven wrapper (`mvnw`
 ## Setup and run
 
 Use three terminals: one in the repository root for Git, the tests and Docker, one for
-ranker-service and one for collector-service.
+ranker-service and one for collector-service. Each step gives the commands for Windows
+PowerShell and for bash (on Windows, Git Bash).
 
 ### 1. Clone
 
@@ -74,8 +75,9 @@ docker compose up -d
 docker compose ps
 ```
 
-Wait until `docker compose ps` shows the container `arxiv-triage-kafka` as `(healthy)`. That takes
-about 10 to 20 seconds; run `docker compose ps` again until it does.
+Under STATUS, `docker compose ps` first shows the container `arxiv-triage-kafka` as
+`(health: starting)`. Run `docker compose ps` again until it shows `(healthy)`, usually after
+about 10 seconds.
 
 ### 4. Start ranker-service (terminal 2)
 
@@ -96,7 +98,10 @@ cd ranker-service
 ```
 
 It is ready when it logs `Started RankerApplication` and then
-`partitions assigned: [papers.fetched-0, papers.fetched-1, papers.fetched-2]`.
+`partitions assigned: [papers.fetched-0, papers.fetched-1, papers.fetched-2]`. Starting the ranker
+first means it is already listening when the first papers arrive. If it is started after the
+collector, it still reads every event already in the topic, because a new consumer group starts at
+the oldest event.
 
 ### 5. Start collector-service (terminal 3)
 
@@ -148,7 +153,7 @@ again to get papers. `down -v` deletes Kafka's data as well.
 | Problem                                   | What you see                                                                                    | Fix |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------- | --- |
 | Docker Desktop is not running             | `docker compose up -d` fails because it cannot connect to the Docker engine                     | Start Docker Desktop, wait until `docker info` works, and run the command again |
-| Port 9092 is in use (often another Kafka) | `docker compose up -d` fails with an error that port 9092 is not available                      | Stop the other program or container (`docker ps` lists containers), then run the command again |
+| Port 9092 is in use (often another Kafka) | `docker compose up -d` cannot start the container, and its error names port 9092                | Stop the other program or container (`docker ps` lists containers), then run the command again |
 | Port 8081 or 8082 is in use               | The service stops with `Web server failed to start. Port 8081 was already in use.` (or 8082)    | Stop the program that uses the port (see below), or run the service on another port and change `@collector` or `@ranker` in requests.http |
 | `429 RATE_LIMITED` on a fetch             | The collector answers 429 with a `Retry-After` header                                           | Expected: arXiv may be called only once every 3 seconds. Wait the given seconds |
 | A list right after a fetch is empty       | `GET /api/papers` returns `[]`                                                                  | The ranker reads Kafka in the background. Send the request again a moment later |
@@ -156,7 +161,8 @@ again to get papers. `down -v` deletes Kafka's data as well.
 To find the program that uses a port, for example 8081:
 
 - Windows PowerShell: `Get-Process -Id (Get-NetTCPConnection -LocalPort 8081 -State Listen).OwningProcess`
-- bash on macOS or Linux: `lsof -i :8081`
+- Git Bash on Windows: `netstat -ano | grep LISTENING | grep :8081` (the last column is the process id)
+- macOS or Linux: `lsof -i :8081`
 
 To run a service on another port, for example 8083:
 `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8083"` in PowerShell, or
