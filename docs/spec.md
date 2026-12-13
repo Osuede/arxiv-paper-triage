@@ -239,9 +239,9 @@ Both scorers return a number from 0 to 1. The scorer is chosen by the setting
   - Score = cosine similarity of the two vectors, or 0 when either vector is all zeros.
 
   Document frequencies change as papers arrive, so a stored tfidf score reflects the corpus at the
-  time it was computed. All stored scores are recomputed together on a profile change (FR-9);
-  between profile changes, scores computed at different times are not exactly comparable. This is
-  an accepted limitation.
+  time it was computed. All stored scores are recomputed together on a profile change (FR-9), with
+  the document frequencies counted once for the whole corpus; between profile changes, scores
+  computed at different times are not exactly comparable. This is an accepted limitation.
 
 ## Relevance threshold
 

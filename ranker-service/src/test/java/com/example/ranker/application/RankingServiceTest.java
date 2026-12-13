@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.entry;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -143,6 +144,32 @@ class RankingServiceTest {
         assertThat(usedProfiles).containsOnly(newProfile);
         assertThat(usedCorpora).allSatisfy(corpus ->
                 assertThat(corpus).extracting(Paper::paperId).containsExactlyInAnyOrder("2612.00001", "2612.00002"));
+    }
+
+    @Test
+    void rescoresAllStoredPapersWithOneScoreAllCall() {
+        store("a", 0.0, "cs.LG", NOON);
+        store("b", 0.0, "cs.LG", NOON);
+        List<List<String>> scoreAllCorpora = new ArrayList<>();
+        RelevanceScorer batchScorer = new RelevanceScorer() {
+            @Override
+            public double score(Paper paper, InterestProfile profile, Collection<Paper> corpus) {
+                throw new AssertionError("rescoreAll must score through scoreAll");
+            }
+
+            @Override
+            public Map<String, Double> scoreAll(Collection<Paper> all, InterestProfile profile) {
+                scoreAllCorpora.add(all.stream().map(Paper::paperId).toList());
+                return Map.of("a", 0.7, "b", 0.3);
+            }
+        };
+
+        new RankingService(batchScorer, papers, profiles, events, 0.5).rescoreAll();
+
+        assertThat(scoreAllCorpora).hasSize(1);
+        assertThat(scoreAllCorpora.get(0)).containsExactlyInAnyOrder("a", "b");
+        assertThat(service.get("a").score()).isEqualTo(0.7);
+        assertThat(service.get("b").score()).isEqualTo(0.3);
     }
 
     @Test

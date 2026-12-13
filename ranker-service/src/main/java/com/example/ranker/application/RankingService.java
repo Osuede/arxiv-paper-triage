@@ -79,13 +79,17 @@ public class RankingService {
         }
     }
 
-    /** FR-9: re-scores every stored paper with the current profile. Never announces. */
+    /**
+     * FR-9: re-scores every stored paper with the current profile, in one call to the scorer so
+     * it can share work between the papers. Never announces.
+     */
     public synchronized void rescoreAll() {
         InterestProfile profile = profiles.get();
         List<RankedPaper> stored = papers.findAll();
         List<Paper> corpus = stored.stream().map(RankedPaper::paper).toList();
+        Map<String, Double> scores = scorer.scoreAll(corpus, profile);
         for (RankedPaper ranked : stored) {
-            papers.update(new RankedPaper(ranked.paper(), scorer.score(ranked.paper(), profile, corpus)));
+            papers.update(new RankedPaper(ranked.paper(), scores.get(ranked.paper().paperId())));
         }
         log.info("Re-scored {} papers", stored.size());
     }

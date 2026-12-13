@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -27,7 +28,25 @@ public class TfIdfScorer implements RelevanceScorer {
 
     @Override
     public double score(Paper paper, InterestProfile profile, Collection<Paper> corpus) {
+        return score(paper, profileVector(profile), DocumentFrequencies.of(corpus));
+    }
+
+    /**
+     * Gives the same scores as {@link #score} for each paper, but builds the profile vector and
+     * the document frequencies once instead of once per paper.
+     */
+    @Override
+    public Map<String, Double> scoreAll(Collection<Paper> papers, InterestProfile profile) {
         Map<String, Double> profileVector = profileVector(profile);
+        DocumentFrequencies frequencies = DocumentFrequencies.of(papers);
+        Map<String, Double> scores = new LinkedHashMap<>();
+        for (Paper paper : papers) {
+            scores.put(paper.paperId(), score(paper, profileVector, frequencies));
+        }
+        return scores;
+    }
+
+    private static double score(Paper paper, Map<String, Double> profileVector, DocumentFrequencies frequencies) {
         Map<String, Integer> counts = new HashMap<>();
         for (String word : words(textOf(paper))) {
             counts.merge(word, 1, Integer::sum);
@@ -36,22 +55,15 @@ public class TfIdfScorer implements RelevanceScorer {
             return 0.0;
         }
 
-        List<Set<String>> documents = new ArrayList<>();
-        boolean corpusHoldsPaper = false;
-        for (Paper stored : corpus) {
-            corpusHoldsPaper |= stored.paperId().equals(paper.paperId());
-            documents.add(new HashSet<>(words(textOf(stored))));
-        }
-        if (!corpusHoldsPaper) {
-            documents.add(counts.keySet());
-        }
-        int n = documents.size();
+        // A paper the corpus does not hold is one more document, and it contains all its words.
+        int extra = frequencies.paperIds().contains(paper.paperId()) ? 0 : 1;
+        int n = frequencies.size() + extra;
 
         double dot = 0.0;
         double paperNorm = 0.0;
         for (Map.Entry<String, Integer> entry : counts.entrySet()) {
             String word = entry.getKey();
-            long df = documents.stream().filter(document -> document.contains(word)).count();
+            int df = frequencies.counts().getOrDefault(word, 0) + extra;
             double tfIdf = entry.getValue() * (Math.log((1.0 + n) / (1.0 + df)) + 1.0);
             paperNorm += tfIdf * tfIdf;
             dot += tfIdf * profileVector.getOrDefault(word, 0.0);
@@ -88,5 +100,24 @@ public class TfIdfScorer implements RelevanceScorer {
             }
         }
         return words;
+    }
+
+    /**
+     * What idf needs from a corpus: its size, which paper ids it holds, and for each word the
+     * number of its papers that contain the word. Built in one pass over the corpus.
+     */
+    private record DocumentFrequencies(int size, Set<String> paperIds, Map<String, Integer> counts) {
+
+        static DocumentFrequencies of(Collection<Paper> corpus) {
+            Set<String> paperIds = new HashSet<>();
+            Map<String, Integer> counts = new HashMap<>();
+            for (Paper paper : corpus) {
+                paperIds.add(paper.paperId());
+                for (String word : new HashSet<>(words(textOf(paper)))) {
+                    counts.merge(word, 1, Integer::sum);
+                }
+            }
+            return new DocumentFrequencies(corpus.size(), paperIds, counts);
+        }
     }
 }

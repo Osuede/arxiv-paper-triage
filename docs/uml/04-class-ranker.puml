@@ -74,6 +74,7 @@ package domain {
   }
   interface RelevanceScorer <<Strategy>> {
     +score(paper: Paper, profile: InterestProfile, corpus: Collection<Paper>): double
+    +scoreAll(papers: Collection<Paper>, profile: InterestProfile): Map<String,Double>
   }
   class KeywordScorer
   class TfIdfScorer
@@ -167,6 +168,9 @@ end note
 note bottom of TfIdfScorer
   Formula in spec section 5.
   corpus = stored papers + the paper being scored.
+  Overrides scoreAll() to count the document
+  frequencies once for all papers; each score is
+  exactly what score() gives.
 end note
 
 note bottom of InvalidProfileException

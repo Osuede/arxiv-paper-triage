@@ -5,9 +5,16 @@ import static com.example.ranker.domain.TestPapers.paper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class TfIdfScorerTest {
 
@@ -106,5 +113,63 @@ class TfIdfScorerTest {
         Paper noWords = paper("2612.00001", "!!!", null);
 
         assertThat(scorer.score(noWords, profile("genomics", 1.0), List.of(genomicsData))).isEqualTo(0.0);
+    }
+
+    // ---- scoreAll
+
+    /**
+     * scoreAll shares the profile vector and the document frequencies between the papers; this
+     * checks that every score is still exactly (bit for bit) what score() gives.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("profiles")
+    void scoreAllGivesExactlyTheScoreOfScoreForEveryPaper(String name, InterestProfile profile,
+            boolean scoresAnyPaperAboveZero) {
+        List<Paper> papers = papersForScoreAll();
+
+        Map<String, Double> scores = scorer.scoreAll(papers, profile);
+
+        assertThat(scores.keySet()).containsExactlyElementsOf(papers.stream().map(Paper::paperId).toList());
+        for (Paper paper : papers) {
+            assertThat(scores.get(paper.paperId())).as(paper.paperId())
+                    .isEqualTo(scorer.score(paper, profile, papers));
+        }
+        assertThat(scores.values().stream().anyMatch(score -> score > 0.0)).isEqualTo(scoresAnyPaperAboveZero);
+    }
+
+    static Stream<Arguments> profiles() {
+        return Stream.of(
+                Arguments.of("the empty profile", InterestProfile.empty(), false),
+                // "é" has no letter a-z, so the profile vector has no words at all.
+                Arguments.of("a profile whose vector is empty", profile("é", 1.0), false),
+                Arguments.of("one keyword", profile("genomics", 1.0), true),
+                Arguments.of("keywords that share a word",
+                        profile("deep learning", 2.0, "learning", 1.0, "protein folding", 0.5), true),
+                Arguments.of("words of the random papers", profile("w3", 3.0, "w7 w11", 1.5, "data", 10.0), true));
+    }
+
+    @Test
+    void scoreAllOfNoPapersIsEmpty() {
+        assertThat(scorer.scoreAll(List.of(), profile("genomics", 1.0))).isEmpty();
+    }
+
+    /** Fixed papers, including one without words, plus random ones that share many words. */
+    private List<Paper> papersForScoreAll() {
+        List<Paper> papers = new ArrayList<>(List.of(
+                genomicsData,
+                proteinFolding,
+                paper("2612.00003", "!!!", null),
+                paper("2612.00004", null, "Deep learning for genomics: learning, learning, learning."),
+                paper("2612.00005", "Protein-folding data", "")));
+        Random random = new Random(42);
+        for (int i = 0; i < 40; i++) {
+            StringBuilder summary = new StringBuilder();
+            for (int w = random.nextInt(30); w > 0; w--) {
+                summary.append(random.nextInt(4) == 0 ? "data" : "w" + random.nextInt(15)).append(' ');
+            }
+            papers.add(paper("2612.1%04d".formatted(i), "Title " + (i % 3 == 0 ? "genomics" : "learning"),
+                    summary.toString()));
+        }
+        return papers;
     }
 }
