@@ -310,8 +310,8 @@ UNSUPPORTED_MEDIA_TYPE, anything unexpected 500 INTERNAL_ERROR without internal 
 # 8. Acceptance criteria
 
 In tests the arXiv call is replaced by a fake source, so tests never depend on the internet. The
-arXiv adapter itself is tested against a saved Atom fixture and a local stub HTTP server (for the
-timeout in AC-4), never against the real arXiv. Timeouts are configurable so such tests stay
+arXiv adapter itself is tested in two parts, never against the real arXiv: its feed parser on a
+saved Atom fixture, and its HTTP side against a local stub HTTP server (for the timeout in AC-4). Timeouts are configurable so such tests stay
 short, and the rate limiter uses an injected clock so AC-5 needs no waiting. The collector and the
 ranker are separate projects, so the path between them is covered by two contract tests (AC-15a
 and AC-15b) that use the same sample event from §6. The full path is checked by hand with
@@ -346,7 +346,7 @@ suggestions: be ready to explain, in your own words, why each fits and what woul
 
 | Pattern                       | Where it appears                                                                      | Design reason                                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Adapter and Port              | `PaperSource` port with `ArxivPaperSource` (collector)                                | arXiv's Atom XML stays in one class; tests use a fake source                                           |
+| Adapter and Port              | `PaperSource` port with `ArxivPaperSource` and its `ArxivFeedParser` (collector)      | arXiv's HTTP API and Atom XML stay inside the adapter; tests use a fake source                         |
 | Decorator                     | `RateLimitedPaperSource` wraps a `PaperSource` (collector)                            | The 3-second rule is added around the arXiv adapter without editing it                                 |
 | Chain of Responsibility       | `PaperFilter` with `EmptyAbstractFilter`, `WithdrawnFilter` (collector)               | Each filter rule is its own class, and the order is set in one place                                   |
 | Template Method               | `PaperFilter.accepts()` is final: it calls the abstract `passes()` that each filter implements, then the next filter (collector) | A filter writes only its own rule; the chaining logic is written once      |
@@ -373,8 +373,8 @@ collector-service/src/main/java/com/example/collector/
   domain/         Paper, PaperSource, PaperFilter, EmptyAbstractFilter, WithdrawnFilter,
                   CategoryCatalog, CategoryNotFoundException, InvalidMaxException,
                   RateLimitedException, UpstreamUnavailableException, PublishFailedException
-  infrastructure/ ArxivPaperSource, RateLimitedPaperSource, KafkaPaperPublisher,
-                  KafkaTopicConfig, CollectorConfig
+  infrastructure/ ArxivPaperSource, ArxivFeedParser, RateLimitedPaperSource,
+                  KafkaPaperPublisher, KafkaTopicConfig, CollectorConfig
 
 ranker-service/src/main/java/com/example/ranker/
                   RankerApplication

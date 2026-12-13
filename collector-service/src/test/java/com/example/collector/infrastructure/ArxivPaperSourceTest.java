@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -13,7 +12,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -29,8 +27,8 @@ import com.example.collector.domain.UpstreamUnavailableException;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * Tests the arXiv adapter against a local stub HTTP server, never against the real arXiv.
- * The stub serves the saved real arXiv answer or small hand-written feeds.
+ * Tests the HTTP side of the arXiv adapter against a local stub HTTP server, never against the
+ * real arXiv. Reading the feed itself is tested in ArxivFeedParserTest.
  */
 class ArxivPaperSourceTest {
 
@@ -72,32 +70,20 @@ class ArxivPaperSourceTest {
     }
 
     @Test
-    void parsesTheSavedRealArxivAnswer() throws IOException {
-        body = fixture("/arxiv/cs-LG-newest.atom.xml");
+    void returnsThePapersOfTheAnswer() throws IOException {
+        body = ArxivFeedParserTest.savedArxivAnswer();
 
         List<Paper> papers = source(TIMEOUT).latest("cs.LG", 5);
 
+        // ArxivFeedParserTest checks every field; here it is enough that the answer was parsed.
         assertThat(papers).extracting(Paper::paperId)
                 .containsExactly("2612.17344", "2612.17340", "2612.17321", "2612.17319", "2612.17314");
-        Paper first = papers.get(0);
-        assertThat(first.title()).isEqualTo("SoPhy: Physically Plausible Video Generation via Self-Distillation");
-        assertThat(first.summary()).startsWith("Video diffusion models can synthesize visually realistic scenes")
-                .endsWith("representation alignment baselines using large pretrained models.");
-        assertThat(first.authors())
-                .containsExactly("Md Haider Zama", "David Romero", "Salman Khan", "Ivan Laptev", "Fabio Pizzati");
-        assertThat(first.publishedAt()).isEqualTo(Instant.parse("2026-12-10T18:59:55Z"));
-        assertThat(first.link()).isEqualTo("http://arxiv.org/abs/2612.17344v1");
-        // Its primary category is cs.CV, but the paper keeps the category that was fetched (spec section 5).
         assertThat(papers).extracting(Paper::category).containsOnly("cs.LG");
-        assertThat(papers).allSatisfy(paper -> {
-            assertThat(paper.link()).isEqualTo("http://arxiv.org/abs/" + paper.paperId() + "v1");
-            assertThat(paper.authors()).isNotEmpty();
-        });
     }
 
     @Test
     void asksArxivForTheNewestPapersOfTheCategory() {
-        body = feed();
+        body = ArxivFeedParserTest.feed();
 
         source(TIMEOUT).latest("stat.ML", 7);
 
@@ -106,62 +92,6 @@ class ArxivPaperSourceTest {
         assertThat(request.getQuery().split("&")).containsExactlyInAnyOrder(
                 "search_query=cat:stat.ML", "sortBy=submittedDate", "sortOrder=descending", "start=0",
                 "max_results=7");
-    }
-
-    @Test
-    void anEmptyFeedGivesNoPapers() {
-        body = feed();
-
-        assertThat(source(TIMEOUT).latest("cs.LG", 5)).isEmpty();
-    }
-
-    @Test
-    void dropsTheVersionFromTheIdButKeepsItInTheLink() {
-        body = feed(entry("http://arxiv.org/abs/2612.01234v12", "Title", "Abstract", "2026-12-10T18:00:00Z"));
-
-        Paper paper = source(TIMEOUT).latest("cs.LG", 5).get(0);
-
-        assertThat(paper.paperId()).isEqualTo("2612.01234");
-        assertThat(paper.link()).isEqualTo("http://arxiv.org/abs/2612.01234v12");
-    }
-
-    @Test
-    void turnsLineBreaksInTitleAbstractAndNamesIntoSingleSpaces() {
-        body = feed("""
-                <entry>
-                  <id>http://arxiv.org/abs/2612.01234v1</id>
-                  <title>A title that
-                    wraps</title>
-                  <summary>  This paper has been
-                    withdrawn by the author.
-                  </summary>
-                  <published>2026-12-10T18:00:00Z</published>
-                  <author><name>  A.
-                    Researcher </name></author>
-                </entry>
-                """);
-
-        Paper paper = source(TIMEOUT).latest("cs.LG", 5).get(0);
-
-        assertThat(paper.title()).isEqualTo("A title that wraps");
-        assertThat(paper.summary()).isEqualTo("This paper has been withdrawn by the author.");
-        assertThat(paper.authors()).containsExactly("A. Researcher");
-    }
-
-    @Test
-    void aMissingAbstractIsLeftForTheFilters() {
-        body = feed("""
-                <entry>
-                  <id>http://arxiv.org/abs/2612.01234v1</id>
-                  <title>No abstract</title>
-                  <published>2026-12-10T18:00:00Z</published>
-                </entry>
-                """);
-
-        Paper paper = source(TIMEOUT).latest("cs.LG", 5).get(0);
-
-        assertThat(paper.summary()).isNull();
-        assertThat(paper.authors()).isEmpty();
     }
 
     @Test
@@ -174,54 +104,8 @@ class ArxivPaperSourceTest {
     }
 
     @Test
-    void anAnswerThatIsNotXmlIsUpstreamUnavailable() {
+    void anAnswerThatCannotBeParsedIsUpstreamUnavailable() {
         body = "<html>Service temporarily unavailable".getBytes(StandardCharsets.UTF_8);
-
-        assertThatThrownBy(() -> source(TIMEOUT).latest("cs.LG", 5))
-                .isInstanceOf(UpstreamUnavailableException.class)
-                .hasMessage("arXiv sent an answer that cannot be read");
-    }
-
-    @Test
-    void anArxivErrorEntryIsUpstreamUnavailable() {
-        body = feed("""
-                <entry>
-                  <id>http://arxiv.org/api/errors#incorrect_id_format_for_1234</id>
-                  <title>Error</title>
-                  <summary>incorrect id format for 1234</summary>
-                </entry>
-                """);
-
-        assertThatThrownBy(() -> source(TIMEOUT).latest("cs.LG", 5))
-                .isInstanceOf(UpstreamUnavailableException.class)
-                .hasMessage("arXiv reported an error: incorrect id format for 1234");
-    }
-
-    @Test
-    void anEntryWithABadDateIsUpstreamUnavailable() {
-        body = feed(entry("http://arxiv.org/abs/2612.01234v1", "Title", "Abstract", "yesterday"));
-
-        assertThatThrownBy(() -> source(TIMEOUT).latest("cs.LG", 5))
-                .isInstanceOf(UpstreamUnavailableException.class)
-                .hasMessageContaining("2612.01234v1");
-    }
-
-    @Test
-    void anEntryWhoseIdIsNotAnAbstractUrlIsUpstreamUnavailable() {
-        body = feed(entry("urn:something-else", "Title", "Abstract", "2026-12-10T18:00:00Z"));
-
-        assertThatThrownBy(() -> source(TIMEOUT).latest("cs.LG", 5))
-                .isInstanceOf(UpstreamUnavailableException.class)
-                .hasMessageContaining("urn:something-else");
-    }
-
-    @Test
-    void refusesAFeedWithADoctypeSoNoExternalEntityIsRead() {
-        body = """
-                <?xml version="1.0"?>
-                <!DOCTYPE feed [<!ENTITY secret SYSTEM "file:///etc/passwd">]>
-                <feed xmlns="http://www.w3.org/2005/Atom"><title>&secret;</title></feed>
-                """.getBytes(StandardCharsets.UTF_8);
 
         assertThatThrownBy(() -> source(TIMEOUT).latest("cs.LG", 5))
                 .isInstanceOf(UpstreamUnavailableException.class)
@@ -265,34 +149,6 @@ class ArxivPaperSourceTest {
         InetSocketAddress address = server.getAddress();
         return new ArxivPaperSource(http,
                 "http://" + address.getHostString() + ":" + address.getPort() + "/api/query", timeout);
-    }
-
-    private static byte[] feed(String... entries) {
-        return ("""
-                <?xml version="1.0" encoding="UTF-8"?>
-                <feed xmlns="http://www.w3.org/2005/Atom">
-                %s
-                </feed>
-                """.formatted(String.join("\n", entries))).getBytes(StandardCharsets.UTF_8);
-    }
-
-    private static String entry(String id, String title, String summary, String published) {
-        return """
-                <entry>
-                  <id>%s</id>
-                  <title>%s</title>
-                  <summary>%s</summary>
-                  <published>%s</published>
-                  <author><name>A. Researcher</name></author>
-                </entry>
-                """.formatted(id, title, summary, published);
-    }
-
-    private static byte[] fixture(String path) throws IOException {
-        try (InputStream in = ArxivPaperSourceTest.class.getResourceAsStream(path)) {
-            assertThat(in).as("fixture " + path).isNotNull();
-            return in.readAllBytes();
-        }
     }
 
     private static void awaitQuietly(CountDownLatch latch) {

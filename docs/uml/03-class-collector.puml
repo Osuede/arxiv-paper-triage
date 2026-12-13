@@ -95,6 +95,10 @@ package infrastructure {
     -http: HttpClient
     -baseUrl: String
     -timeout: Duration
+    -parser: ArxivFeedParser
+  }
+  class ArxivFeedParser {
+    +parse(atom: byte[], category: String): List<Paper>
   }
   class RateLimitedPaperSource <<Decorator>> {
     -delegate: PaperSource
@@ -157,6 +161,13 @@ note bottom of RateLimitedPaperSource
 end note
 
 note bottom of ArxivPaperSource
+  The HTTP side: query, status check and the
+  5-second timeout. Reading the feed is left
+  to ArxivFeedParser.
+end note
+
+note bottom of ArxivFeedParser
+  Reads the Atom feed; knows nothing about HTTP.
   paperId = Atom id without its version.
   category = the requested category.
 end note
@@ -199,12 +210,15 @@ WithdrawnFilter --|> PaperFilter
 ArxivPaperSource ..|> PaperSource
 RateLimitedPaperSource ..|> PaperSource
 RateLimitedPaperSource o--> PaperSource : delegate
+ArxivPaperSource *--> ArxivFeedParser
+ArxivFeedParser ..> Paper : creates
 KafkaPaperPublisher ..|> PaperPublisher
 
 CategoryCatalog ..> CategoryNotFoundException : <<throws>>
 CollectService ..> InvalidMaxException : <<throws>>
 RateLimitedPaperSource ..> RateLimitedException : <<throws>>
 ArxivPaperSource ..> UpstreamUnavailableException : <<throws>>
+ArxivFeedParser ..> UpstreamUnavailableException : <<throws>>
 KafkaPaperPublisher ..> PublishFailedException : <<throws>>
 
 CollectorConfig ..> RateLimitedPaperSource : wires
