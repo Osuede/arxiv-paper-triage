@@ -18,6 +18,10 @@ import com.example.ranker.domain.PaperQuery;
 @RestController
 public class PaperController {
 
+    /** The numeric query parameters; ApiExceptionHandler matches on these names. */
+    static final String MIN_SCORE = "minScore";
+    static final String LIMIT = "limit";
+
     private final RankingService rankingService;
 
     public PaperController(RankingService rankingService) {
@@ -25,9 +29,10 @@ public class PaperController {
     }
 
     @GetMapping("/api/papers")
-    public List<RankedPaperResponse> list(@RequestParam(required = false) String category,
-                                          @RequestParam(defaultValue = "" + PaperQuery.DEFAULT_MIN_SCORE) double minScore,
-                                          @RequestParam(defaultValue = "" + PaperQuery.DEFAULT_LIMIT) int limit) {
+    public List<RankedPaperResponse> list(
+            @RequestParam(required = false) String category,
+            @RequestParam(name = MIN_SCORE, defaultValue = "" + PaperQuery.DEFAULT_MIN_SCORE) double minScore,
+            @RequestParam(name = LIMIT, defaultValue = "" + PaperQuery.DEFAULT_LIMIT) int limit) {
         return rankingService.list(category, minScore, limit).stream().map(RankedPaperResponse::from).toList();
     }
 

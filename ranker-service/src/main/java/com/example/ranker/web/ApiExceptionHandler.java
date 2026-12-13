@@ -2,6 +2,7 @@ package com.example.ranker.web;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -60,12 +61,13 @@ public class ApiExceptionHandler {
     /** A listing filter that is not a number at all. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> queryNotANumber(MethodArgumentTypeMismatchException e) {
-        String message = switch (e.getName()) {
-            case "minScore" -> "minScore must be a number from 0 to 1";
-            case "limit" -> "limit must be a whole number from 1 to " + PaperQuery.MAX_LIMIT;
-            default -> e.getName() + " has an invalid value";
+        String rule = switch (e.getName()) {
+            case PaperController.MIN_SCORE -> "must be a number from 0 to 1";
+            case PaperController.LIMIT -> "must be a whole number from 1 to " + PaperQuery.MAX_LIMIT;
+            default -> "has an invalid value";
         };
-        return error(HttpStatus.BAD_REQUEST, "INVALID_QUERY", message + ", but was '" + e.getValue() + "'");
+        return error(HttpStatus.BAD_REQUEST, "INVALID_QUERY",
+                e.getName() + " " + rule + ", but was '" + e.getValue() + "'");
     }
 
     @ExceptionHandler(PaperNotFoundException.class)
@@ -82,18 +84,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException e,
                                                      HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .headers(e.getHeaders()) // Allow: the methods that do work here
-                .body(new ApiError("METHOD_NOT_ALLOWED",
-                        "Method " + e.getMethod() + " is not allowed for " + request.getRequestURI()));
+        // The headers carry Allow: the methods that do work here.
+        return error(HttpStatus.METHOD_NOT_ALLOWED, e.getHeaders(), "METHOD_NOT_ALLOWED",
+                "Method " + e.getMethod() + " is not allowed for " + request.getRequestURI());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiError> unsupportedMediaType(HttpMediaTypeNotSupportedException e) {
-        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .headers(e.getHeaders()) // Accept: the content types that do work here
-                .body(new ApiError("UNSUPPORTED_MEDIA_TYPE",
-                        "Content type '" + e.getContentType() + "' is not supported"));
+        // The headers carry Accept: the content types that do work here.
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, e.getHeaders(), "UNSUPPORTED_MEDIA_TYPE",
+                "Content type '" + e.getContentType() + "' is not supported");
     }
 
     /**
@@ -104,15 +104,19 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> unexpected(Exception e) {
         if (e instanceof ErrorResponse springError && springError.getStatusCode().is4xxClientError()) {
             HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
-            return ResponseEntity.status(status)
-                    .headers(springError.getHeaders())
-                    .body(new ApiError(status.name(), status.getReasonPhrase()));
+            return error(status, springError.getHeaders(), status.name(), status.getReasonPhrase());
         }
         log.error("Unexpected error", e);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error occurred");
     }
 
     private static ResponseEntity<ApiError> error(HttpStatus status, String code, String message) {
-        return ResponseEntity.status(status).body(new ApiError(code, message));
+        return error(status, HttpHeaders.EMPTY, code, message);
+    }
+
+    /** Every handler answers through here, so every error has the body {code, message}. */
+    private static ResponseEntity<ApiError> error(HttpStatus status, HttpHeaders headers, String code,
+                                                  String message) {
+        return ResponseEntity.status(status).headers(headers).body(new ApiError(code, message));
     }
 }

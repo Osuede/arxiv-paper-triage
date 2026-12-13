@@ -45,15 +45,15 @@ public class ApiExceptionHandler {
     /** {@code max} is the API's only parameter that must be a number, so a type mismatch is INVALID_MAX. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> maxNotANumber(MethodArgumentTypeMismatchException e) {
-        return error(HttpStatus.BAD_REQUEST, "INVALID_MAX", "max must be a whole number from "
+        return error(HttpStatus.BAD_REQUEST, "INVALID_MAX", e.getName() + " must be a whole number from "
                 + CollectService.LOWEST_MAX + " to " + CollectService.HIGHEST_MAX + ", but was '" + e.getValue() + "'");
     }
 
     @ExceptionHandler(RateLimitedException.class)
     public ResponseEntity<ApiError> rateLimited(RateLimitedException e) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfterSeconds()))
-                .body(new ApiError("RATE_LIMITED", e.getMessage()));
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfterSeconds()));
+        return error(HttpStatus.TOO_MANY_REQUESTS, headers, "RATE_LIMITED", e.getMessage());
     }
 
     @ExceptionHandler(UpstreamUnavailableException.class)
@@ -77,18 +77,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException e,
                                                      HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .headers(e.getHeaders()) // Allow: the methods that do work here
-                .body(new ApiError("METHOD_NOT_ALLOWED",
-                        "Method " + e.getMethod() + " is not allowed for " + request.getRequestURI()));
+        // The headers carry Allow: the methods that do work here.
+        return error(HttpStatus.METHOD_NOT_ALLOWED, e.getHeaders(), "METHOD_NOT_ALLOWED",
+                "Method " + e.getMethod() + " is not allowed for " + request.getRequestURI());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiError> unsupportedMediaType(HttpMediaTypeNotSupportedException e) {
-        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .headers(e.getHeaders()) // Accept: the content types that do work here
-                .body(new ApiError("UNSUPPORTED_MEDIA_TYPE",
-                        "Content type '" + e.getContentType() + "' is not supported"));
+        // The headers carry Accept: the content types that do work here.
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, e.getHeaders(), "UNSUPPORTED_MEDIA_TYPE",
+                "Content type '" + e.getContentType() + "' is not supported");
     }
 
     /**
@@ -99,15 +97,19 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> unexpected(Exception e) {
         if (e instanceof ErrorResponse springError && springError.getStatusCode().is4xxClientError()) {
             HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
-            return ResponseEntity.status(status)
-                    .headers(springError.getHeaders())
-                    .body(new ApiError(status.name(), status.getReasonPhrase()));
+            return error(status, springError.getHeaders(), status.name(), status.getReasonPhrase());
         }
         log.error("Unexpected error", e);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error occurred");
     }
 
     private static ResponseEntity<ApiError> error(HttpStatus status, String code, String message) {
-        return ResponseEntity.status(status).body(new ApiError(code, message));
+        return error(status, HttpHeaders.EMPTY, code, message);
+    }
+
+    /** Every handler answers through here, so every error has the body {code, message}. */
+    private static ResponseEntity<ApiError> error(HttpStatus status, HttpHeaders headers, String code,
+                                                  String message) {
+        return ResponseEntity.status(status).headers(headers).body(new ApiError(code, message));
     }
 }
