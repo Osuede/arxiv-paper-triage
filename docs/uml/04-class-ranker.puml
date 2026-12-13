@@ -26,8 +26,6 @@ package web {
 
 package application {
   class RankingService <<Facade>> {
-    {static} +DEFAULT_LIMIT: int = 20
-    {static} +MAX_LIMIT: int = 100
     +score(event: PaperFetched)
     +rescoreAll()
     +list(category: String, minScore: double, limit: int): List<RankedPaper>
@@ -71,6 +69,15 @@ package domain {
     +keywords: Map<String,Double>
     {static} +empty(): InterestProfile
     {static} +of(keywords: Map<String,Double>): InterestProfile
+  }
+  class PaperQuery {
+    {static} +DEFAULT_MIN_SCORE: double = 0
+    {static} +DEFAULT_LIMIT: int = 20
+    {static} +MAX_LIMIT: int = 100
+    +category: String
+    +minScore: double
+    +limit: int
+    +select(papers: Collection<RankedPaper>): List<RankedPaper>
   }
   interface RelevanceScorer <<Strategy>> {
     +score(paper: Paper, profile: InterestProfile, corpus: Collection<Paper>): double
@@ -158,6 +165,14 @@ note bottom of InterestProfile
   keywords, rejects duplicates).
 end note
 
+note bottom of PaperQuery
+  Checks the filters when it is made (spec
+  section 7). select() keeps the papers of the
+  category (any when blank) scoring at least
+  minScore, best score first, then newest,
+  then by id, and at most limit of them.
+end note
+
 note bottom of KeywordScorer
   Lower-cases title, abstract and keywords and
   collapses every run of whitespace (including
@@ -191,6 +206,8 @@ end note
 PaperController --> RankingService
 ProfileController --> RankingService
 PaperController ..> RankedPaperResponse : returns
+PaperController ..> PaperQuery : default filters
+ApiExceptionHandler ..> PaperQuery : MAX_LIMIT
 ApiExceptionHandler ..> ApiError : returns
 RankedPaperResponse ..> RankedPaper : built from
 
@@ -201,6 +218,7 @@ RankingService --> RelevanceScorer
 RankingService --> PaperRepository
 RankingService --> ProfileStore
 RankingService ..> PaperFetched : reads
+RankingService ..> PaperQuery : creates
 RankingService ..> RankedPaper : returns
 RankingService ..> PaperRelevantEvent : publishes
 RankingService ..> ProfileUpdatedEvent : publishes
@@ -221,7 +239,8 @@ InMemoryPaperRepository ..|> PaperRepository
 InMemoryProfileStore ..|> ProfileStore
 
 InterestProfile ..> InvalidProfileException : <<throws>>
-RankingService ..> InvalidQueryException : <<throws>>
+PaperQuery ..> InvalidQueryException : <<throws>>
+PaperQuery ..> RankedPaper : selects
 RankingService ..> PaperNotFoundException : <<throws>>
 
 RankerConfig ..> ScorerFactory : wires

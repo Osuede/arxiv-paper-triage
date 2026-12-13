@@ -14,10 +14,10 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import com.example.ranker.application.RankingService;
 import com.example.ranker.domain.InvalidProfileException;
 import com.example.ranker.domain.InvalidQueryException;
 import com.example.ranker.domain.PaperNotFoundException;
+import com.example.ranker.domain.PaperQuery;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -62,7 +62,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> queryNotANumber(MethodArgumentTypeMismatchException e) {
         String message = switch (e.getName()) {
             case "minScore" -> "minScore must be a number from 0 to 1";
-            case "limit" -> "limit must be a whole number from 1 to " + RankingService.MAX_LIMIT;
+            case "limit" -> "limit must be a whole number from 1 to " + PaperQuery.MAX_LIMIT;
             default -> e.getName() + " has an invalid value";
         };
         return error(HttpStatus.BAD_REQUEST, "INVALID_QUERY", message + ", but was '" + e.getValue() + "'");

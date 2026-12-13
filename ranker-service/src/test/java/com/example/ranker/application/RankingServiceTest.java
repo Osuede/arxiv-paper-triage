@@ -183,83 +183,24 @@ class RankingServiceTest {
         assertThat(published).isEmpty();
     }
 
-    // ---- list and get (UC-3)
+    // ---- list and get (UC-3); PaperQueryTest covers the listing rules
 
     @Test
-    void listsBestScoreFirstThenNewestThenById() {
-        store("a", 0.5, "cs.LG", NOON);
-        store("b", 0.9, "cs.LG", NOON);
-        store("c", 0.5, "cs.LG", NOON.plusSeconds(60));
-        store("d", 0.5, "cs.LG", NOON);
-
-        assertThat(ids(service.list(null, 0.0, 20))).containsExactly("b", "c", "a", "d");
-    }
-
-    @Test
-    void filtersByExactCategory() {
-        store("a", 0.5, "cs.LG", NOON);
-        store("b", 0.6, "cs.AI", NOON);
-
-        assertThat(ids(service.list("cs.AI", 0.0, 20))).containsExactly("b");
-        assertThat(ids(service.list("cs.ai", 0.0, 20))).isEmpty();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"", "  "})
-    void aBlankCategoryMeansEveryCategory(String category) {
-        store("a", 0.5, "cs.LG", NOON);
-        store("b", 0.6, "cs.AI", NOON);
-
-        assertThat(ids(service.list(category, 0.0, 20))).containsExactly("b", "a");
-    }
-
-    @Test
-    void aCategoryWithNoPapersGivesAnEmptyList() {
-        store("a", 0.5, "cs.LG", NOON);
-
-        assertThat(service.list("stat.ML", 0.0, 20)).isEmpty();
-    }
-
-    @Test
-    void keepsPapersScoringExactlyTheMinimum() {
+    void listsTheStoredPapersThatTheQuerySelects() {
         store("a", 0.2, "cs.LG", NOON);
-        store("b", 0.5, "cs.LG", NOON);
-        store("c", 0.9, "cs.LG", NOON);
+        store("b", 0.9, "cs.AI", NOON);
+        store("c", 0.6, "cs.LG", NOON);
+        store("d", 0.8, "cs.LG", NOON);
 
-        assertThat(ids(service.list(null, 0.5, 20))).containsExactly("c", "b");
+        assertThat(ids(service.list(null, 0.0, 20))).containsExactly("b", "d", "c", "a");
+        assertThat(ids(service.list("cs.LG", 0.5, 1))).containsExactly("d");
     }
 
     @Test
-    void returnsAtMostLimitPapers() {
-        store("a", 0.2, "cs.LG", NOON);
-        store("b", 0.5, "cs.LG", NOON);
-        store("c", 0.9, "cs.LG", NOON);
-
-        assertThat(ids(service.list(null, 0.0, 2))).containsExactly("c", "b");
-    }
-
-    @Test
-    void acceptsTheEndsOfEachRange() {
-        store("a", 1.0, "cs.LG", NOON);
-
-        assertThat(service.list(null, 1.0, 1)).hasSize(1);
-        assertThat(service.list(null, 0.0, 100)).hasSize(1);
-    }
-
-    @ParameterizedTest
-    @ValueSource(doubles = {-0.01, 1.01, 2.0, Double.NaN})
-    void rejectsAMinScoreOutsideZeroToOne(double minScore) {
-        assertThatThrownBy(() -> service.list(null, minScore, 20))
+    void listRejectsAFilterOutOfRange() {
+        assertThatThrownBy(() -> service.list(null, 2.0, 20))
                 .isInstanceOf(InvalidQueryException.class)
-                .hasMessage("minScore must be from 0 to 1, but was " + minScore);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {0, -1, 101})
-    void rejectsALimitOutsideOneToAHundred(int limit) {
-        assertThatThrownBy(() -> service.list(null, 0.0, limit))
-                .isInstanceOf(InvalidQueryException.class)
-                .hasMessage("limit must be from 1 to 100, but was " + limit);
+                .hasMessage("minScore must be from 0 to 1, but was 2.0");
     }
 
     @Test

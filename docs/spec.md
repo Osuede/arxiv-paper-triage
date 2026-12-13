@@ -381,8 +381,8 @@ ranker-service/src/main/java/com/example/ranker/
   web/            PaperController, ProfileController, ApiExceptionHandler, ApiError,
                   RankedPaperResponse
   application/    RankingService, PaperConsumer, RescoreListener, PaperFetched
-  domain/         Paper, RankedPaper, InterestProfile, RelevanceScorer, KeywordScorer,
-                  TfIdfScorer, ScorerFactory, PaperRepository, ProfileStore,
+  domain/         Paper, RankedPaper, InterestProfile, PaperQuery, RelevanceScorer,
+                  KeywordScorer, TfIdfScorer, ScorerFactory, PaperRepository, ProfileStore,
                   PaperRelevantEvent, ProfileUpdatedEvent, InvalidProfileException,
                   InvalidQueryException, PaperNotFoundException
   infrastructure/ InMemoryPaperRepository, InMemoryProfileStore, RelevantPaperNotifier,

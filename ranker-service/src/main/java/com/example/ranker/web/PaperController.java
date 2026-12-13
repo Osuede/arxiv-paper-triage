@@ -9,10 +9,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.ranker.application.RankingService;
+import com.example.ranker.domain.PaperQuery;
 
 /**
- * REST entry point for UC-3 (spec section 7). It stays thin: the RankingService facade checks
- * the filters and does the work, and ApiExceptionHandler turns every failure into an ApiError.
+ * REST entry point for UC-3 (spec section 7). It stays thin: PaperQuery checks the filters, the
+ * RankingService facade does the work, and ApiExceptionHandler turns every failure into an ApiError.
  */
 @RestController
 public class PaperController {
@@ -25,8 +26,8 @@ public class PaperController {
 
     @GetMapping("/api/papers")
     public List<RankedPaperResponse> list(@RequestParam(required = false) String category,
-                                          @RequestParam(defaultValue = "0") double minScore,
-                                          @RequestParam(defaultValue = "" + RankingService.DEFAULT_LIMIT) int limit) {
+                                          @RequestParam(defaultValue = "" + PaperQuery.DEFAULT_MIN_SCORE) double minScore,
+                                          @RequestParam(defaultValue = "" + PaperQuery.DEFAULT_LIMIT) int limit) {
         return rankingService.list(category, minScore, limit).stream().map(RankedPaperResponse::from).toList();
     }
 

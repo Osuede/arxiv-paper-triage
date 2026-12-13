@@ -1,6 +1,5 @@
 package com.example.ranker.application;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,6 +12,7 @@ import com.example.ranker.domain.InterestProfile;
 import com.example.ranker.domain.InvalidQueryException;
 import com.example.ranker.domain.Paper;
 import com.example.ranker.domain.PaperNotFoundException;
+import com.example.ranker.domain.PaperQuery;
 import com.example.ranker.domain.PaperRelevantEvent;
 import com.example.ranker.domain.PaperRepository;
 import com.example.ranker.domain.ProfileStore;
@@ -30,17 +30,7 @@ import com.example.ranker.domain.RelevanceScorer;
  */
 public class RankingService {
 
-    public static final int DEFAULT_LIMIT = 20;
-    public static final int MAX_LIMIT = 100;
-
     private static final Logger log = LoggerFactory.getLogger(RankingService.class);
-
-    /** Best score first; among equal scores the newest paper first; then by id so the order is stable. */
-    private static final Comparator<RankedPaper> BEST_FIRST = Comparator
-            .comparingDouble(RankedPaper::score).reversed()
-            .thenComparing((RankedPaper ranked) -> ranked.paper().publishedAt(),
-                    Comparator.nullsLast(Comparator.reverseOrder()))
-            .thenComparing((RankedPaper ranked) -> ranked.paper().paperId());
 
     private final RelevanceScorer scorer;
     private final PaperRepository papers;
@@ -95,23 +85,12 @@ public class RankingService {
     }
 
     /**
-     * UC-3: the stored papers scoring at least {@code minScore}, of exactly {@code category} when
-     * one is given, best first, at most {@code limit} of them.
+     * UC-3: the stored papers that {@link PaperQuery} selects for these filters, best first.
+     *
+     * @throws InvalidQueryException when a filter is out of range
      */
     public List<RankedPaper> list(String category, double minScore, int limit) {
-        if (!(minScore >= 0.0 && minScore <= 1.0)) {
-            throw new InvalidQueryException("minScore must be from 0 to 1, but was " + minScore);
-        }
-        if (limit < 1 || limit > MAX_LIMIT) {
-            throw new InvalidQueryException("limit must be from 1 to " + MAX_LIMIT + ", but was " + limit);
-        }
-        boolean anyCategory = category == null || category.isBlank();
-        return papers.findAll().stream()
-                .filter(ranked -> anyCategory || category.equals(ranked.paper().category()))
-                .filter(ranked -> ranked.score() >= minScore)
-                .sorted(BEST_FIRST)
-                .limit(limit)
-                .toList();
+        return new PaperQuery(category, minScore, limit).select(papers.findAll());
     }
 
     /** UC-3: one stored paper. */
